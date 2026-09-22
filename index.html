@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Padel — Game Planner</title>
+<style>
+  :root{
+    --bg:#0E2B27;
+    --bg-alt:#123832;
+    --surface:#16403A;
+    --surface-2:#1B4A42;
+    --line:rgba(244,247,240,0.14);
+    --line-soft:rgba(244,247,240,0.08);
+    --ball:#D7F24C;
+    --ball-dim:#A9C93A;
+    --ink:#F4F7F0;
+    --ink-dim:#9FBBB2;
+    --ink-faint:#6E8F87;
+    --radius:14px;
+    --radius-sm:8px;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    background-image:repeating-linear-gradient(0deg, transparent, transparent 39px, var(--line-soft) 39px, var(--line-soft) 40px);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+    line-height:1.45;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .wrap{max-width:560px; margin:0 auto; padding:20px 16px 64px;}
+  h1,h2,h3{font-family:var(--sans); margin:0; letter-spacing:-0.01em;}
+  .top{display:flex; align-items:center; justify-content:space-between; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:18px; gap:10px;}
+  .top h1{font-size:19px; font-weight:700; letter-spacing:-0.02em;}
+  .back-link{background:transparent; border:none; color:var(--ink-dim); font-size:14px; font-weight:600; cursor:pointer; padding:4px 0; display:flex; align-items:center; gap:4px;}
+  .steps{display:flex; gap:5px;}
+  .steps .d{width:7px; height:7px; border-radius:50%; background:var(--line);}
+  .steps .d.active{background:var(--ball);}
+  .steps .d.done{background:var(--ink-faint);}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px; margin-bottom:14px;}
+  .muted{color:var(--ink-dim); font-size:14px;}
+  .faint{color:var(--ink-faint); font-size:12.5px;}
+  p{margin:0 0 10px;}
+  label{display:block; font-size:13px; color:var(--ink-dim); margin-bottom:8px;}
+  input[type=number], textarea, input[type=text]{
+    width:100%; background:var(--bg-alt); border:1px solid var(--line); color:var(--ink);
+    border-radius:var(--radius-sm); padding:11px 12px; font-family:var(--sans); font-size:16px;
+  }
+  textarea{min-height:100px; resize:vertical;}
+  .field{margin-bottom:16px;}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+  .chip{background:var(--bg-alt); border:1px solid var(--line); color:var(--ink-dim); padding:9px 15px; border-radius:20px; font-size:14.5px; cursor:pointer; font-weight:600;}
+  .chip.active{background:var(--ball); color:#0E2B27; border-color:var(--ball);}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    border:1px solid var(--line); background:var(--surface-2); color:var(--ink);
+    padding:12px 18px; border-radius:var(--radius-sm); font-family:var(--sans); font-size:15px;
+    font-weight:700; cursor:pointer;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--ball); color:#0E2B27; border-color:var(--ball); width:100%; padding:14px; font-size:16px;}
+  .btn-primary:disabled{background:var(--surface-2); color:var(--ink-faint); border-color:var(--line);}
+  .btn-ghost{background:transparent; border-color:var(--line); color:var(--ink-dim); font-weight:600; padding:10px 14px; font-size:14px;}
+  .btn-danger{background:transparent; border-color:#5A2E28; color:#E38A78; font-weight:600;}
+  .btn-sm{padding:7px 12px; font-size:13px;}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap;}
+  .btn-row .btn{flex:1;}
+
+  .fmt-card{border:1.5px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:12px; cursor:pointer; background:var(--bg-alt);}
+  .fmt-card.selected{border-color:var(--ball); background:var(--surface-2);}
+  .fmt-card .fh{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .fmt-card h3{font-size:16px; font-weight:700;}
+  .badge{background:var(--ball); color:#0E2B27; font-size:11px; font-weight:700; padding:3px 8px; border-radius:10px;}
+  .fmt-card ul{margin:8px 0 0; padding-left:18px; font-size:13.5px; color:var(--ink-dim);}
+  .fmt-card li{margin-bottom:3px;}
+  .fmt-sub{margin-top:12px; padding-top:12px; border-top:1px solid var(--line-soft);}
+
+  .info{font-size:13px; color:var(--ink-dim); background:var(--bg-alt); border:1px solid var(--line-soft); border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:14px;}
+  .info b{color:var(--ink);}
+
+  .hero-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:6px;}
+  .hero-top .label{font-size:13px; color:var(--ink-dim);}
+  .matchup{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px;}
+  .team{text-align:center;}
+  .team .names{font-size:17px; font-weight:700; line-height:1.3; min-height:44px; display:flex; align-items:center; justify-content:center;}
+  .net{width:1px; height:56px; background-image:linear-gradient(var(--ink-faint) 60%, transparent 40%); background-size:1px 8px; background-repeat:repeat-y; position:relative;}
+  .net::after{content:'VS'; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--surface); color:var(--ink-faint); font-size:11px; font-weight:700; padding:3px 6px; border-radius:6px; border:1px solid var(--line);}
+
+  .score-row{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; margin-top:14px;}
+  .score-box{display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .dots{display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:140px;}
+  .dot{width:12px; height:12px; border-radius:50%; border:1.5px solid var(--ink-faint); background:transparent;}
+  .dot.filled{background:var(--ball); border-color:var(--ball);}
+  .score-controls{display:flex; align-items:center; gap:10px;}
+  .stepper{width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--bg-alt); color:var(--ink); font-size:19px; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  .stepper.sm{width:28px; height:28px; font-size:15px;}
+  .stepper:disabled{opacity:0.3;}
+  .score-num{font-size:28px; font-weight:800; min-width:26px; text-align:center;}
+  .score-num.sm{font-size:18px; min-width:18px;}
+  .spacer{width:1px;}
+
+  .timer-box{display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid var(--line-soft);}
+  .timer-num{font-size:38px; font-weight:800; letter-spacing:0.02em; font-variant-numeric:tabular-nums;}
+  .timer-num.done{color:var(--ball);}
+  .timer-controls{display:flex; gap:10px;}
+
+  .bench{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px; padding-top:14px; border-top:1px solid var(--line);}
+  .bench .tag{background:var(--bg-alt); border:1px solid var(--line-soft); color:var(--ink-dim); padding:5px 11px; border-radius:20px; font-size:13px;}
+  .confirm-wrap{margin-top:16px;}
+
+  .section-head{display:flex; align-items:center; justify-content:space-between; cursor:pointer; padding:4px 0;}
+  .section-head h2{font-size:15px; font-weight:700;}
+  .chevron{color:var(--ink-faint); font-size:13px; transition:transform .15s ease;}
+  .chevron.open{transform:rotate(90deg);}
+  table{width:100%; border-collapse:collapse; margin-top:10px; font-size:13.5px;}
+  th{text-align:center; color:var(--ink-faint); font-weight:600; font-size:11.5px; padding:6px 4px; border-bottom:1px solid var(--line);}
+  th.name-col, td.name{text-align:left;}
+  td{padding:7px 4px; border-bottom:1px solid var(--line-soft); text-align:center;}
+  td.name{font-weight:700;}
+  tr.leader td.name{color:var(--ball);}
+  td.pts{font-weight:800; color:var(--ink);}
+  .live-dot{color:var(--ball); font-size:10px; vertical-align:middle;}
+  .collapsible{max-height:0; overflow:hidden; transition:max-height .2s ease;}
+  .collapsible.open{max-height:4000px;}
+
+  .hist-item{display:flex; justify-content:space-between; align-items:center; padding:10px 0; font-size:13.5px; gap:8px;}
+  .hist-row-wrap{border-bottom:1px solid var(--line-soft);}
+  .hist-row-wrap:last-child{border-bottom:none;}
+  .hist-num{color:var(--ink-faint); min-width:20px;}
+  .hist-mid{flex:1;}
+  .hist-score{font-weight:800; color:var(--ball); min-width:40px; text-align:right;}
+  .hist-score.excluded{color:var(--ink-faint); font-weight:600;}
+  .hist-pending{color:var(--ink-faint); font-size:12.5px;}
+  .hist-tag{font-size:11px; color:var(--ink-faint); border:1px solid var(--line-soft); border-radius:8px; padding:1px 6px; margin-left:6px;}
+  .hist-edit-btn{background:transparent; border:1px solid var(--line); color:var(--ink-dim); font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:8px; cursor:pointer; flex-shrink:0;}
+  .edit-panel{background:var(--bg-alt); border:1px solid var(--line); border-radius:10px; padding:12px; margin:0 0 12px;}
+  .edit-panel .matchup-mini{font-size:13px; color:var(--ink-dim); margin-bottom:10px; text-align:center;}
+  .edit-score-row{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px;}
+  .edit-score-box{display:flex; align-items:center; justify-content:center; gap:8px;}
+  .edit-toggle{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line-soft); font-size:13px; color:var(--ink-dim);}
+  .edit-toggle input{width:auto;}
+
+  .plist{display:flex; flex-direction:column; gap:8px; margin-bottom:12px;}
+  .prow{display:flex; align-items:center; gap:8px;}
+  .prow input{flex:1;}
+  .prow .rm{background:transparent; border:1px solid var(--line); color:var(--ink-faint); width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+
+  .elapsed{font-size:12.5px; color:var(--ink-faint);}
+  .modal-overlay{position:fixed; inset:0; background:rgba(6,20,18,0.7); display:flex; align-items:flex-end; justify-content:center; z-index:50;}
+  .modal{background:var(--surface); border:1px solid var(--line); border-radius:16px 16px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom)); width:100%; max-width:560px;}
+  .modal h3{font-size:17px; margin-bottom:8px;}
+  .modal p{font-size:14px; color:var(--ink-dim);}
+  .footer-note{text-align:center; color:var(--ink-faint); font-size:12px; margin-top:24px;}
+  .summary-hero{text-align:center; padding:8px 0 18px;}
+  .summary-hero .big{font-size:34px; font-weight:800;}
+  textarea.copytext{min-height:180px; font-size:13px; font-family:ui-monospace,Menlo,monospace;}
+
+  .game-row{display:flex; align-items:center; gap:10px; padding:13px 0; border-bottom:1px solid var(--line-soft);}
+  .game-row:last-child{border-bottom:none;}
+  .game-main{flex:1; cursor:pointer;}
+  .game-name{font-size:15.5px; font-weight:700;}
+  .game-meta{font-size:12.5px; color:var(--ink-dim); margin-top:2px;}
+  .status-pill{font-size:11px; font-weight:700; padding:3px 9px; border-radius:10px; white-space:nowrap;}
+  .status-live{background:var(--ball); color:#0E2B27;}
+  .status-done{background:var(--bg-alt); color:var(--ink-dim); border:1px solid var(--line);}
+  .del-btn{background:transparent; border:1px solid var(--line); color:var(--ink-faint); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:15px; flex-shrink:0;}
+  .empty-state{text-align:center; padding:20px 10px; color:var(--ink-dim); font-size:14px;}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = 'paddle-planner-v4';
+  var SETUP_STEPS = ['time','players','format','names'];
+
+  var app = null;
+  var games = [];
+  var game = null;
+
+  var ui = { standings:true, history:false, manage:false };
+  var editingRoundNum = null;      // which finished round's score panel is open
+  var timerState = null;           // {roundNum, durationMs, running, startAt, accumulatedMs, beeped, intervalId}
+  var clockInterval = null;
+  var pendingEndDecision = false;
+
+  // ---------- Persistence ----------
+  // We keep two independent copies of the data: localStorage (fast, synchronous)
+  // and IndexedDB (a separate storage bucket that Safari is less aggressive about
+  // clearing). If one gets wiped by the browser, the other can heal it back.
+  var IDB_NAME = 'paddle-planner-db', IDB_STORE = 'kv', IDB_KEY = 'state';
+  function idbOpen(cb){
+    try{
+      if(!window.indexedDB){ cb(new Error('no idb')); return; }
+      var req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = function(e){ e.target.result.createObjectStore(IDB_STORE); };
+      req.onsuccess = function(e){ cb(null, e.target.result); };
+      req.onerror = function(){ cb(new Error('idb open failed')); };
+    }catch(e){ cb(e); }
+  }
+  function idbSave(payload){
+    idbOpen(function(err, db){
+      if(err) return;
+      try{
+        var tx = db.transaction(IDB_STORE,'readwrite');
+        tx.objectStore(IDB_STORE).put(payload, IDB_KEY);
+      }catch(e){}
+    });
+  }
+  function idbLoad(cb){
+    idbOpen(function(err, db){
+      if(err){ cb(null); return; }
+      try{
+        var tx = db.transaction(IDB_STORE,'readonly');
+        var req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = function(){ cb(req.result || null); };
+        req.onerror = function(){ cb(null); };
+      }catch(e){ cb(null); }
+    });
+  }
+
+  function saveAll(){
+    var payload = { app: app, games: games };
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); }catch(e){}
+    idbSave(payload);
+  }
+  function loadFromLocalStorage(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    return null;
+  }
+  function wipeAll(){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    idbOpen(function(err, db){
+      if(err) return;
+      try{ db.transaction(IDB_STORE,'readwrite').objectStore(IDB_STORE).delete(IDB_KEY); }catch(e){}
+    });
+  }
+
+  function freshApp(){
+    return { screen:'home', activeGameId:null, nextGameId:1, draft: freshDraft() };
+  }
+  function freshDraft(){
+    return { timeBudgetMin:120, playerCount:8, format:null, pointsTarget:3, roundLengthMin:12 };
+  }
+
+  // ---------- Utilities ----------
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function pairKey(a,b){ return a<b ? a+'_'+b : b+'_'+a; }
+  function playerById(id){ return game.players.find(function(p){ return p.id===id; }); }
+  function playerName(id){ var p=playerById(id); return p ? p.name : '?'; }
+  function fmtClock(sec){
+    sec = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(sec/60), s = sec%60;
+    return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }
+  function fmtDate(ts){
+    var d = new Date(ts);
+    return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  }
+  function fmtDiff(n){ return n>0 ? ('+'+n) : String(n); }
+
+  function beep(){
+    try{
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      var ctx = new Ctx();
+      [0,0.25].forEach(function(t){
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine'; o.frequency.value=880;
+        g.gain.setValueAtTime(0.001, ctx.currentTime+t);
+        g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime+t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+t+0.2);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(ctx.currentTime+t); o.stop(ctx.currentTime+t+0.22);
+      });
+    }catch(e){}
+  }
+
+  // ---------- Recommendation ----------
+  function recommend(timeMin, players){
+    var desiredGamesPerPlayer = 3;
+    var desiredRounds = Math.ceil(players*desiredGamesPerPlayer/4);
+    var idealRoundLen = Math.max(8, Math.min(25, Math.floor(timeMin/Math.max(1,desiredRounds))));
+    var avgPointsMatchMin = 22;
+    var estRoundsPoints = Math.max(1, Math.floor(timeMin/avgPointsMatchMin));
+    var avgGamesPerPlayerPoints = (estRoundsPoints*4/players);
+
+    var suggestedFormat, reason;
+    if(avgGamesPerPlayerPoints < desiredGamesPerPlayer-0.5 && players>=7){
+      suggestedFormat='time';
+      reason='With '+players+' players and '+timeMin+' min, "points" format risks running unpredictably — some players could end up with noticeably fewer matches. Timed rounds guarantee a fair, predictable number of games for everyone.';
+    } else if(timeMin>=90 && players<=6){
+      suggestedFormat='points';
+      reason='Fewer players, plenty of time — a "points" format gives a livelier, more competitive score without rushing.';
+    } else {
+      suggestedFormat='time';
+      reason='A fixed round length keeps the schedule inside your '+timeMin+'-minute budget with '+players+' players.';
+    }
+    var suggestedTarget = timeMin>=150 ? 4 : 3;
+    return { suggestedFormat:suggestedFormat, reason:reason, roundLen:idealRoundLen, target:suggestedTarget };
+  }
+
+  // ---------- Scheduling (rotation) ----------
+  function computeCounts(){
+    var partner={}, opp={};
+    game.rounds.forEach(function(r){
+      var a1=r.teamA[0], a2=r.teamA[1], b1=r.teamB[0], b2=r.teamB[1];
+      var pk1=pairKey(a1,a2), pk2=pairKey(b1,b2);
+      partner[pk1]=(partner[pk1]||0)+1;
+      partner[pk2]=(partner[pk2]||0)+1;
+      [[a1,b1],[a1,b2],[a2,b1],[a2,b2]].forEach(function(pair){
+        var k=pairKey(pair[0],pair[1]);
+        opp[k]=(opp[k]||0)+1;
+      });
+    });
+    return {partner:partner, opp:opp};
+  }
+
+  function currentOpenRound(){
+    if(!game || game.rounds.length===0) return null;
+    var last = game.rounds[game.rounds.length-1];
+    return last.finished ? null : last;
+  }
+  function roundByNum(num){
+    return game.rounds.find(function(r){ return r.num===num; });
+  }
+
+  function generateNextRound(){
+    var N = game.players.length;
+    if(N<4) return;
+    var roundNum = game.rounds.length+1;
+    var counts = computeCounts(), partner=counts.partner, opp=counts.opp;
+
+    var pool = game.players.slice().sort(function(a,b){
+      if(a.played!==b.played) return a.played-b.played;
+      var waitA = roundNum-(a.lastPlayedRound<0?0:a.lastPlayedRound);
+      var waitB = roundNum-(b.lastPlayedRound<0?0:b.lastPlayedRound);
+      if(waitA!==waitB) return waitB-waitA;
+      return Math.random()-0.5;
+    });
+
+    var playing = pool.slice(0,4);
+    var sitting = pool.slice(4).map(function(p){ return p.id; });
+    var p0=playing[0],p1=playing[1],p2=playing[2],p3=playing[3];
+    var options = [
+      [[p0,p1],[p2,p3]],
+      [[p0,p2],[p1,p3]],
+      [[p0,p3],[p1,p2]]
+    ];
+    var best=null, bestScore=Infinity;
+    options.forEach(function(opt){
+      var tA=opt[0], tB=opt[1];
+      var pk1=pairKey(tA[0].id,tA[1].id), pk2=pairKey(tB[0].id,tB[1].id);
+      var partnerScore=(partner[pk1]||0)+(partner[pk2]||0);
+      var oppScore=0;
+      [[tA[0].id,tB[0].id],[tA[0].id,tB[1].id],[tA[1].id,tB[0].id],[tA[1].id,tB[1].id]].forEach(function(pair){
+        oppScore += (opp[pairKey(pair[0],pair[1])]||0);
+      });
+      var score = partnerScore*10 + oppScore + Math.random()*0.01;
+      if(score<bestScore){ bestScore=score; best=opt; }
+    });
+
+    var teamA=[best[0][0].id, best[0][1].id];
+    var teamB=[best[1][0].id, best[1][1].id];
+    playing.forEach(function(p){ p.played++; p.lastPlayedRound=roundNum; });
+
+    game.rounds.push({ num:roundNum, teamA:teamA, teamB:teamB, sitting:sitting, scoreA:0, scoreB:0, finished:false, excluded:false });
+  }
+
+  // ---------- Navigation ----------
+  function goScreen(s){ app.screen=s; render(); saveAll(); }
+  function goBack(){
+    var idx = SETUP_STEPS.indexOf(app.screen);
+    if(idx>0) goScreen(SETUP_STEPS[idx-1]);
+    else goScreen('home');
+  }
+  function goNext(){
+    var idx = SETUP_STEPS.indexOf(app.screen);
+    if(idx>=0 && idx<SETUP_STEPS.length-1) goScreen(SETUP_STEPS[idx+1]);
+  }
+  function goHome(){
+    stopTimerCompletely(); stopClock();
+    app.activeGameId=null; game=null; pendingEndDecision=false; editingRoundNum=null;
+    goScreen('home');
+  }
+  function newGameFlow(){
+    app.draft = freshDraft();
+    goScreen('time');
+  }
+  function openGame(id){
+    var g = games.find(function(x){ return x.id===id; });
+    if(!g) return;
+    app.activeGameId=id;
+    game=g;
+    editingRoundNum=null;
+    if(!g.ended) startClock();
+    goScreen('play');
+  }
+  function deleteGame(id){
+    if(!confirm('Delete this game for good? Round history cannot be recovered.')) return;
+    games = games.filter(function(g){ return g.id!==id; });
+    if(app.activeGameId===id){
+      stopTimerCompletely(); stopClock();
+      app.activeGameId=null; game=null;
+    }
+    render(); saveAll();
+  }
+  function wipeEverything(){
+    if(!confirm('Delete absolutely all games and history on this device?')) return;
+    wipeAll();
+    stopTimerCompletely(); stopClock();
+    app = freshApp(); games=[]; game=null; pendingEndDecision=false; editingRoundNum=null;
+    render();
+  }
+
+  // ---------- Wizard setters ----------
+  function setTimeBudget(min){ app.draft.timeBudgetMin=min; render(); saveAll(); }
+  function setPlayerCount(n){ app.draft.playerCount=Math.max(4,n); render(); saveAll(); }
+  function setFormat(fmt){
+    app.draft.format=fmt;
+    var rec = recommend(app.draft.timeBudgetMin, app.draft.playerCount);
+    if(fmt==='time' && !app.draft._roundLenSet) app.draft.roundLengthMin = rec.roundLen;
+    if(fmt==='points' && !app.draft._targetSet) app.draft.pointsTarget = rec.target;
+    render(); saveAll();
+  }
+  function setRoundLen(v){ app.draft.roundLengthMin=v; app.draft._roundLenSet=true; render(); saveAll(); }
+  function setTarget(v){ app.draft.pointsTarget=v; app.draft._targetSet=true; render(); saveAll(); }
+
+  function startSession(names){
+    var id = app.nextGameId++;
+    var newGame = {
+      id:id,
+      name:'Game '+id,
+      createdAt: Date.now(),
+      config:{
+        timeBudgetMin:app.draft.timeBudgetMin, playerCount:app.draft.playerCount,
+        format:app.draft.format, pointsTarget:app.draft.pointsTarget, roundLengthMin:app.draft.roundLengthMin
+      },
+      players: names.map(function(n, i){
+        return { id:i+1, name:n, played:0, lastPlayedRound:-1 };
+      }),
+      rounds: [],
+      nextId: names.length+1,
+      sessionStartedAt: Date.now(),
+      ended:false
+    };
+    games.push(newGame);
+    game = newGame;
+    app.activeGameId = id;
+    generateNextRound();
+    goScreen('play');
+    startClock();
+  }
+
+  // ---------- Live (current open round) scoring ----------
+  function stepScore(team, delta){
+    var r = currentOpenRound();
+    if(!r) return;
+    var key = team==='A'?'scoreA':'scoreB';
+    var other = team==='A'?r.scoreB:r.scoreA;
+    var val = r[key]+delta;
+    if(val<0) val=0;
+    if(game.config.format==='points'){
+      var target = game.config.pointsTarget;
+      if(val>target) val=target;
+      if(delta>0 && other>=target) return;
+    }
+    r[key]=val;
+    render(); saveAll();
+  }
+
+  function canConfirm(r){
+    if(game.config.format==='points'){
+      return r.scoreA>=game.config.pointsTarget || r.scoreB>=game.config.pointsTarget;
+    }
+    return true;
+  }
+
+  function confirmRound(){
+    var r = currentOpenRound();
+    if(!r || !canConfirm(r)) return;
+    r.finished = true;
+    generateNextRound();
+    render(); saveAll();
+  }
+
+  // ---------- Editing an already-finished round ----------
+  function toggleEditRound(num){
+    editingRoundNum = (editingRoundNum===num) ? null : num;
+    render();
+  }
+  function editScore(num, team, delta){
+    var r = roundByNum(num);
+    if(!r) return;
+    var key = team==='A'?'scoreA':'scoreB';
+    var val = r[key]+delta;
+    if(val<0) val=0;
+    if(game.config.format==='points' && val>game.config.pointsTarget) val=game.config.pointsTarget;
+    r[key]=val;
+    render(); saveAll();
+  }
+  function toggleRoundExcluded(num){
+    var r = roundByNum(num);
+    if(!r) return;
+    r.excluded = !r.excluded;
+    render(); saveAll();
+  }
+
+  function addPlayer(name){
+    game.players.push({id:game.nextId++, name:name, played:0, lastPlayedRound:-1});
+    render(); saveAll();
+  }
+  function removePlayer(id){
+    var open = currentOpenRound();
+    if(open && (open.teamA.indexOf(id)>=0 || open.teamB.indexOf(id)>=0)){
+      alert('This player is currently on court — remove them after this round.');
+      return;
+    }
+    game.players = game.players.filter(function(p){ return p.id!==id; });
+    render(); saveAll();
+  }
+  function renamePlayer(id, name){
+    var p = playerById(id);
+    if(p) p.name = name || p.name;
+    saveAll();
+  }
+  function renameGame(name){
+    if(name && name.trim()) game.name = name.trim();
+    saveAll();
+  }
+
+  // ---------- Timer (timestamp-based so it survives a locked screen / throttled tab) ----------
+  function ensureTimerForRound(round){
+    if(!timerState || timerState.roundNum!==round.num){
+      clearTimerInterval();
+      timerState = {
+        roundNum: round.num,
+        durationMs: game.config.roundLengthMin*60000,
+        running:false,
+        startAt:null,
+        accumulatedMs:0,
+        beeped:false,
+        intervalId:null
+      };
+    }
+  }
+  function timerRemainingMs(){
+    if(!timerState) return 0;
+    var used = timerState.accumulatedMs + (timerState.running ? (Date.now()-timerState.startAt) : 0);
+    return Math.max(0, timerState.durationMs-used);
+  }
+  function clearTimerInterval(){
+    if(timerState && timerState.intervalId){ clearInterval(timerState.intervalId); timerState.intervalId=null; }
+  }
+  function stopTimerCompletely(){ clearTimerInterval(); timerState=null; }
+  function startTimer(){
+    if(!timerState || timerState.running) return;
+    timerState.running=true;
+    timerState.startAt=Date.now();
+    timerState.beeped=false;
+    if(!timerState.intervalId) timerState.intervalId=setInterval(tickTimer,1000);
+    render();
+  }
+  function pauseTimer(){
+    if(timerState && timerState.running){
+      timerState.accumulatedMs += Date.now()-timerState.startAt;
+      timerState.running=false;
+      timerState.startAt=null;
+    }
+    clearTimerInterval();
+    render();
+  }
+  function resetTimer(){
+    if(!timerState) return;
+    clearTimerInterval();
+    timerState.accumulatedMs=0;
+    timerState.running=false;
+    timerState.startAt=null;
+    timerState.beeped=false;
+    render();
+  }
+  function tickTimer(){
+    if(!timerState) return;
+    if(timerRemainingMs()<=0 && timerState.running){
+      timerState.accumulatedMs = timerState.durationMs;
+      timerState.running=false;
+      timerState.startAt=null;
+      clearTimerInterval();
+      if(!timerState.beeped){ beep(); timerState.beeped=true; }
+    }
+    render();
+  }
+
+  function startClock(){
+    if(clockInterval) clearInterval(clockInterval);
+    clockInterval = setInterval(function(){ if(app.screen==='play' && game && !game.ended) render(); }, 30000);
+  }
+  function stopClock(){ if(clockInterval){ clearInterval(clockInterval); clockInterval=null; } }
+
+  // When the tab/screen comes back from being hidden or locked, timers may have been
+  // throttled by the OS — force an immediate recompute from real timestamps.
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && app) render();
+  });
+  window.addEventListener('pageshow', function(){ if(app) render(); });
+  window.addEventListener('focus', function(){ if(app) render(); });
+
+  // ---------- End game ----------
+  function requestEndGame(){
+    var open = currentOpenRound();
+    if(open){ pendingEndDecision = true; render(); }
+    else { finalizeEnd(); }
+  }
+  function resolveEndDecision(include){
+    var open = currentOpenRound();
+    if(open){
+      open.finished = true;
+      open.excluded = !include;
+    }
+    pendingEndDecision=false;
+    finalizeEnd();
+  }
+  function finalizeEnd(){
+    game.ended = true;
+    stopTimerCompletely();
+    stopClock();
+    render(); saveAll();
+  }
+  function resumeGame(){
+    game.ended = false;
+    startClock();
+    render(); saveAll();
+  }
+
+  function copySummary(){
+    var text = buildSummaryText();
+    var ta = document.getElementById('summaryText');
+    if(ta){
+      ta.select(); ta.setSelectionRange(0,999999);
+      try{ document.execCommand('copy'); flashCopied(); return; }catch(e){}
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(flashCopied).catch(function(){ alert(text); });
+    } else {
+      alert(text);
+    }
+  }
+  function flashCopied(){
+    var btn = document.getElementById('copyBtn');
+    if(btn){ var old=btn.textContent; btn.textContent='Copied ✓'; setTimeout(function(){ btn.textContent=old; },1500); }
+  }
+
+  // ---------- Derived stats (always recomputed from round scores, never stored —
+  // this means editing any past round's score automatically keeps standings correct) ----------
+  function deriveStats(){
+    var map = {};
+    game.players.forEach(function(p){ map[p.id] = {wins:0,draws:0,losses:0,gamesFor:0,gamesAgainst:0}; });
+    game.rounds.forEach(function(r){
+      if(!r.finished || r.excluded) return;
+      var aScore=r.scoreA, bScore=r.scoreB;
+      r.teamA.forEach(function(id){ if(map[id]){ map[id].gamesFor+=aScore; map[id].gamesAgainst+=bScore; } });
+      r.teamB.forEach(function(id){ if(map[id]){ map[id].gamesFor+=bScore; map[id].gamesAgainst+=aScore; } });
+      if(aScore!==bScore){
+        var aWon = aScore>bScore;
+        (aWon?r.teamA:r.teamB).forEach(function(id){ if(map[id]) map[id].wins++; });
+        (aWon?r.teamB:r.teamA).forEach(function(id){ if(map[id]) map[id].losses++; });
+      } else {
+        r.teamA.concat(r.teamB).forEach(function(id){ if(map[id]) map[id].draws++; });
+      }
+    });
+    return map;
+  }
+  function sortedStandings(){
+    var map = deriveStats();
+    var openR = currentOpenRound();
+    var liveIds = {};
+    if(openR){ openR.teamA.concat(openR.teamB).forEach(function(id){ liveIds[id]=true; }); }
+    return game.players.map(function(p){
+      var s = map[p.id] || {wins:0,draws:0,losses:0,gamesFor:0,gamesAgainst:0};
+      var pts = s.wins*2 + s.draws*1;
+      var diff = s.gamesFor-s.gamesAgainst;
+      var gp = s.wins+s.draws+s.losses; // confirmed rounds only — always equals W+D+L
+      return { p:p, gp:gp, wins:s.wins, draws:s.draws, losses:s.losses, diff:diff, pts:pts, live:!!liveIds[p.id] };
+    }).sort(function(x,y){
+      if(y.pts!==x.pts) return y.pts-x.pts;
+      if(y.diff!==x.diff) return y.diff-x.diff;
+      if(y.wins!==x.wins) return y.wins-x.wins;
+      return x.gp-y.gp;
+    });
+  }
+  function buildSummaryText(){
+    var rows = sortedStandings();
+    var finishedRounds = game.rounds.filter(function(r){ return r.finished && !r.excluded; });
+    var lines = [];
+    lines.push('Padel results — '+game.name);
+    lines.push('Rounds played: '+finishedRounds.length);
+    lines.push('');
+    lines.push('Standings:');
+    rows.forEach(function(row, i){
+      lines.push((i+1)+'. '+row.p.name+' — GP: '+row.gp+', W: '+row.wins+', D: '+row.draws+', L: '+row.losses+', +/-: '+fmtDiff(row.diff)+', Pts: '+row.pts);
+    });
+    lines.push('');
+    lines.push('Round by round:');
+    game.rounds.forEach(function(r){
+      var matchup = playerName(r.teamA[0])+' + '+playerName(r.teamA[1])+' vs '+playerName(r.teamB[0])+' + '+playerName(r.teamB[1]);
+      var scoreTxt = r.finished ? (r.scoreA+'-'+r.scoreB+(r.excluded?' (excluded)':'')) : '(in progress)';
+      lines.push('Round '+r.num+': '+matchup+' — '+scoreTxt);
+    });
+    return lines.join('\n');
+  }
+
+  // ---------- Render: home ----------
+  function gameMeta(g){
+    var savedGame = game, savedRounds; // temporarily point `game` at g to reuse deriveStats/sortedStandings
+    var prevGame = game;
+    game = g;
+    var rows = sortedStandings();
+    game = prevGame;
+    if(g.ended){
+      var champ = rows.length ? rows[0].p.name : '—';
+      return 'Finished · '+g.players.length+' players · champion: '+champ;
+    }
+    return 'Live · '+g.players.length+' players · round '+Math.max(1,g.rounds.length);
+  }
+
+  function renderHome(){
+    var sorted = games.slice().sort(function(a,b){ return b.createdAt-a.createdAt; });
+    var list = sorted.length ? sorted.map(function(g){
+      return '<div class="game-row">'+
+        '<div class="game-main" onclick="App.openGame('+g.id+')">'+
+          '<div class="game-name">'+esc(g.name)+'</div>'+
+          '<div class="game-meta">'+esc(gameMeta(g))+' · '+fmtDate(g.createdAt)+'</div>'+
+        '</div>'+
+        '<span class="status-pill '+(g.ended?'status-done':'status-live')+'">'+(g.ended?'Finished':'Live')+'</span>'+
+        '<button class="del-btn" onclick="App.deleteGame('+g.id+')">×</button>'+
+      '</div>';
+    }).join('') : '<div class="empty-state">No games yet</div>';
+
+    return '<div class="top"><h1>Padel — Game Planner</h1></div>'+
+      '<button class="btn btn-primary" onclick="App.newGame()" style="margin-bottom:18px;">+ New Game</button>'+
+      '<div class="card"><div class="section-head"><h2>My Games</h2></div>'+list+'</div>'+
+      (games.length ? '<button class="btn btn-danger" style="width:100%;" onclick="App.wipe()">Delete everything and start fresh</button>' : '')+
+      '<p class="footer-note">Data is stored locally in this browser, on this device.</p>';
+  }
+
+  // ---------- Render: setup steps ----------
+  function renderStepDots(){
+    var idx = SETUP_STEPS.indexOf(app.screen);
+    return '<div class="steps">'+SETUP_STEPS.map(function(s,i){
+      var cls = i===idx?'active':(i<idx?'done':'');
+      return '<div class="d '+cls+'"></div>';
+    }).join('')+'</div>';
+  }
+  function renderHeader(title){
+    return '<div class="top"><button class="back-link" onclick="App.home()">‹ My Games</button>'+renderStepDots()+'</div>'+
+      '<h1 style="margin-bottom:18px;">'+title+'</h1>';
+  }
+
+  function renderTimeStep(){
+    var presets=[60,90,120,180];
+    return renderHeader('How much time do we have')+
+      '<div class="info">Next, the app will suggest which match format fits fairly for everyone.</div>'+
+      '<div class="card">'+
+      '<div class="field"><label>Time available</label>'+
+      '<div class="chips">'+presets.map(function(m){
+        return '<button class="chip '+(app.draft.timeBudgetMin===m?'active':'')+'" onclick="App.setTime('+m+')">'+(m/60)+' h</button>';
+      }).join('')+'</div>'+
+      '<label style="margin-top:10px;">Or enter custom minutes</label>'+
+      '<input type="number" min="15" step="5" value="'+app.draft.timeBudgetMin+'" onchange="App.setTime(parseInt(this.value||0,10))">'+
+      '</div>'+
+      '<button class="btn btn-primary" onclick="App.next()">Next</button>'+
+      '</div>';
+  }
+
+  function renderPlayersStep(){
+    var chips=[4,5,6,7,8,9,10];
+    return renderHeader('How many players')+
+      '<div class="card">'+
+      '<div class="field"><label>How many players today</label>'+
+      '<div class="chips">'+chips.map(function(n){
+        return '<button class="chip '+(app.draft.playerCount===n?'active':'')+'" onclick="App.setCount('+n+')">'+n+'</button>';
+      }).join('')+'</div>'+
+      '<label style="margin-top:10px;">Or enter a custom number (minimum 4)</label>'+
+      '<input type="number" min="4" value="'+app.draft.playerCount+'" onchange="App.setCount(parseInt(this.value||4,10))">'+
+      '</div>'+
+      '<div class="btn-row">'+
+      '<button class="btn btn-ghost" onclick="App.back()">Back</button>'+
+      '<button class="btn btn-primary" onclick="App.next()">Next</button>'+
+      '</div></div>';
+  }
+
+  function renderFormatStep(){
+    var rec = recommend(app.draft.timeBudgetMin, app.draft.playerCount);
+    var fmt = app.draft.format;
+    var pointsSelected = fmt==='points';
+    var timeSelected = fmt==='time';
+    var roundLens=[8,10,12,15,20,25];
+    var targets=[2,3,4,5];
+
+    return renderHeader('Match format')+
+      '<div class="info">'+rec.reason+'</div>'+
+
+      '<div class="fmt-card '+(pointsSelected?'selected':'')+'" onclick="App.setFormat(\'points\')">'+
+        '<div class="fh"><h3>Points / games</h3>'+(rec.suggestedFormat==='points'?'<span class="badge">recommended</span>':'')+'</div>'+
+        '<ul>'+
+          '<li>Lively competitive scoring, always a clear winner</li>'+
+          '<li>Match length varies — some players may end up with fewer matches</li>'+
+          '<li>Works well with fewer players and plenty of time</li>'+
+        '</ul>'+
+        (pointsSelected? '<div class="fmt-sub"><label>First to how many games wins</label><div class="chips">'+
+          targets.map(function(t){ return '<button class="chip '+(app.draft.pointsTarget===t?'active':'')+'" onclick="event.stopPropagation(); App.setTarget('+t+')">to '+t+'</button>'; }).join('')+
+          '</div></div>' : '')+
+      '</div>'+
+
+      '<div class="fmt-card '+(timeSelected?'selected':'')+'" onclick="App.setFormat(\'time\')">'+
+        '<div class="fh"><h3>Time-based</h3>'+(rec.suggestedFormat==='time'?'<span class="badge">recommended</span>':'')+'</div>'+
+        '<ul>'+
+          '<li>Each round has a fixed length — the schedule stays predictable</li>'+
+          '<li>Everyone is guaranteed equal playing time</li>'+
+          '<li>Works well with more players or limited time</li>'+
+        '</ul>'+
+        (timeSelected? '<div class="fmt-sub"><label>Round length</label><div class="chips">'+
+          roundLens.map(function(m){ return '<button class="chip '+(app.draft.roundLengthMin===m?'active':'')+'" onclick="event.stopPropagation(); App.setRoundLen('+m+')">'+m+' min</button>'; }).join('')+
+          '</div></div>' : '')+
+      '</div>'+
+
+      '<div class="btn-row" style="margin-top:6px;">'+
+      '<button class="btn btn-ghost" onclick="App.back()">Back</button>'+
+      '<button class="btn btn-primary" '+(fmt?'':'disabled')+' onclick="App.next()">Next</button>'+
+      '</div>';
+  }
+
+  function renderNamesStep(){
+    return renderHeader('Player names')+
+      '<div class="card">'+
+      '<div class="field"><label>One per line (optional — otherwise Player 1, 2, 3…). Currently set for '+app.draft.playerCount+'.</label>'+
+      '<textarea id="namesArea" placeholder="Alex\nBella\nChris\nDana"></textarea>'+
+      '</div>'+
+      '<div class="btn-row">'+
+      '<button class="btn btn-ghost" onclick="App.back()">Back</button>'+
+      '<button class="btn btn-primary" onclick="App.startGame()">Start game</button>'+
+      '</div></div>';
+  }
+
+  // ---------- Render: play ----------
+  function elapsedText(){
+    if(!game.sessionStartedAt) return '';
+    var elapsedMin = Math.floor((Date.now()-game.sessionStartedAt)/60000);
+    return elapsedMin+' / '+game.config.timeBudgetMin+' min elapsed';
+  }
+
+  function renderHero(){
+    var r = currentOpenRound();
+    var N = game.players.length;
+    if(!r) return '<div class="card"><p class="muted">No round set up yet.</p></div>';
+    var a1=r.teamA[0], a2=r.teamA[1], b1=r.teamB[0], b2=r.teamB[1];
+    var sittingCount = r.sitting.length;
+    var isPoints = game.config.format==='points';
+    var confirmOk = canConfirm(r);
+
+    var scoreHtml;
+    if(isPoints){
+      var target = game.config.pointsTarget;
+      var dotsHtml = function(score){
+        var out='';
+        for(var i=0;i<target;i++) out += '<div class="dot '+(i<score?'filled':'')+'"></div>';
+        return out;
+      };
+      scoreHtml = '<div class="score-row">'+
+        '<div class="score-box"><div class="dots">'+dotsHtml(r.scoreA)+'</div>'+
+          '<div class="score-controls">'+
+          '<button class="stepper" '+(r.finished||r.scoreA<=0?'disabled':'')+' onclick="App.stepScore(\'A\',-1)">−</button>'+
+          '<div class="score-num">'+r.scoreA+'</div>'+
+          '<button class="stepper" '+(r.finished||r.scoreA>=target||r.scoreB>=target?'disabled':'')+' onclick="App.stepScore(\'A\',1)">+</button>'+
+          '</div></div>'+
+        '<div class="spacer"></div>'+
+        '<div class="score-box"><div class="dots">'+dotsHtml(r.scoreB)+'</div>'+
+          '<div class="score-controls">'+
+          '<button class="stepper" '+(r.finished||r.scoreB<=0?'disabled':'')+' onclick="App.stepScore(\'B\',-1)">−</button>'+
+          '<div class="score-num">'+r.scoreB+'</div>'+
+          '<button class="stepper" '+(r.finished||r.scoreB>=target||r.scoreA>=target?'disabled':'')+' onclick="App.stepScore(\'B\',1)">+</button>'+
+          '</div></div>'+
+        '</div>';
+    } else {
+      scoreHtml = '<div class="score-row">'+
+        '<div class="score-box">'+
+          '<div class="score-controls">'+
+          '<button class="stepper" '+(r.finished||r.scoreA<=0?'disabled':'')+' onclick="App.stepScore(\'A\',-1)">−</button>'+
+          '<div class="score-num">'+r.scoreA+'</div>'+
+          '<button class="stepper" '+(r.finished?'disabled':'')+' onclick="App.stepScore(\'A\',1)">+</button>'+
+          '</div></div>'+
+        '<div class="spacer"></div>'+
+        '<div class="score-box">'+
+          '<div class="score-controls">'+
+          '<button class="stepper" '+(r.finished||r.scoreB<=0?'disabled':'')+' onclick="App.stepScore(\'B\',-1)">−</button>'+
+          '<div class="score-num">'+r.scoreB+'</div>'+
+          '<button class="stepper" '+(r.finished?'disabled':'')+' onclick="App.stepScore(\'B\',1)">+</button>'+
+          '</div></div>'+
+        '</div>';
+
+      ensureTimerForRound(r);
+      var remainMs = timerRemainingMs();
+      var done = remainMs<=0;
+      scoreHtml += '<div class="timer-box">'+
+        '<div class="timer-num '+(done?'done':'')+'">'+fmtClock(remainMs/1000)+'</div>'+
+        '<div class="timer-controls">'+
+        (timerState.running
+          ? '<button class="btn btn-ghost" onclick="App.pauseTimer()">Pause</button>'
+          : '<button class="btn" onclick="App.startTimer()">'+(done?'Restart':'Start')+'</button>')+
+        '<button class="btn btn-ghost" onclick="App.resetTimer()">Reset</button>'+
+        '</div></div>';
+    }
+
+    return '<div class="card">'+
+      '<div class="hero-top"><span class="label">Round '+r.num+(r.finished?' · finished':'')+'</span>'+
+      '<span class="label">On court '+(N-sittingCount)+' of '+N+'</span></div>'+
+      '<div class="matchup">'+
+        '<div class="team"><div class="names">'+esc(playerName(a1))+' + '+esc(playerName(a2))+'</div></div>'+
+        '<div class="net"></div>'+
+        '<div class="team"><div class="names">'+esc(playerName(b1))+' + '+esc(playerName(b2))+'</div></div>'+
+      '</div>'+
+      scoreHtml+
+      (sittingCount>0 ? '<div class="bench"><span class="faint">Bench:</span>'+
+        r.sitting.map(function(id){ return '<span class="tag">'+esc(playerName(id))+'</span>'; }).join('')+
+        '</div>' : '')+
+      '<div class="confirm-wrap"><button class="btn btn-primary" '+(r.finished||!confirmOk?'disabled':'')+' onclick="App.confirmRound()">'+
+        (r.finished?'Round finished':'Confirm score &amp; next round')+'</button></div>'+
+    '</div>';
+  }
+
+  function renderStandings(){
+    var rows = sortedStandings();
+    var topPts = rows.length ? rows[0].pts : 0;
+    return '<div class="card"><div class="section-head" onclick="App.toggle(\'standings\')">'+
+      '<h2>Standings</h2><span class="chevron '+(ui.standings?'open':'')+'">▸</span></div>'+
+      '<div class="collapsible '+(ui.standings?'open':'')+'">'+
+      '<table><thead><tr><th class="name-col">Player</th><th>GP</th><th>W</th><th>D</th><th>L</th><th>+/-</th><th>Pts</th></tr></thead><tbody>'+
+      rows.map(function(row){
+        var p = row.p;
+        return '<tr class="'+(row.pts===topPts && topPts>0?'leader':'')+'">'+
+          '<td class="name">'+esc(p.name)+(row.live?' <span class="live-dot" title="Currently on court — round not confirmed yet">●</span>':'')+'</td>'+
+          '<td>'+row.gp+'</td>'+
+          '<td>'+row.wins+'</td>'+
+          '<td>'+row.draws+'</td>'+
+          '<td>'+row.losses+'</td>'+
+          '<td>'+fmtDiff(row.diff)+'</td>'+
+          '<td class="pts">'+row.pts+'</td>'+
+        '</tr>';
+      }).join('')+
+      '</tbody></table></div></div>';
+  }
+
+  function renderRoundEditPanel(r){
+    var isPoints = game.config.format==='points';
+    var target = isPoints ? game.config.pointsTarget : 99;
+    return '<div class="edit-panel">'+
+      '<div class="matchup-mini">'+esc(playerName(r.teamA[0]))+' + '+esc(playerName(r.teamA[1]))+' &nbsp;vs&nbsp; '+esc(playerName(r.teamB[0]))+' + '+esc(playerName(r.teamB[1]))+'</div>'+
+      '<div class="edit-score-row">'+
+        '<div class="edit-score-box">'+
+          '<button class="stepper sm" '+(r.scoreA<=0?'disabled':'')+' onclick="App.editScore('+r.num+',\'A\',-1)">−</button>'+
+          '<div class="score-num sm">'+r.scoreA+'</div>'+
+          '<button class="stepper sm" '+(isPoints&&r.scoreA>=target?'disabled':'')+' onclick="App.editScore('+r.num+',\'A\',1)">+</button>'+
+        '</div>'+
+        '<div class="spacer"></div>'+
+        '<div class="edit-score-box">'+
+          '<button class="stepper sm" '+(r.scoreB<=0?'disabled':'')+' onclick="App.editScore('+r.num+',\'B\',-1)">−</button>'+
+          '<div class="score-num sm">'+r.scoreB+'</div>'+
+          '<button class="stepper sm" '+(isPoints&&r.scoreB>=target?'disabled':'')+' onclick="App.editScore('+r.num+',\'B\',1)">+</button>'+
+        '</div>'+
+      '</div>'+
+      '<label class="edit-toggle"><input type="checkbox" '+(r.excluded?'':'checked')+' onchange="App.toggleExcluded('+r.num+')"> Count this round in standings</label>'+
+      '<div class="btn-row" style="margin-top:12px;">'+
+      '<button class="btn btn-ghost" style="width:100%;" onclick="App.toggleEdit('+r.num+')">Done</button>'+
+      '</div>'+
+    '</div>';
+  }
+
+  function renderHistory(){
+    if(game.rounds.length===0) return '';
+    return '<div class="card"><div class="section-head" onclick="App.toggle(\'history\')">'+
+      '<h2>Round history</h2><span class="chevron '+(ui.history?'open':'')+'">▸</span></div>'+
+      '<div class="collapsible '+(ui.history?'open':'')+'">'+
+      game.rounds.slice().reverse().map(function(r){
+        var scoreHtml = r.finished
+          ? '<span class="hist-score '+(r.excluded?'excluded':'')+'">'+r.scoreA+'–'+r.scoreB+'</span>'+(r.excluded?'<span class="hist-tag">excluded</span>':'')
+          : '<span class="hist-pending">live</span>';
+        var editBtn = r.finished ? '<button class="hist-edit-btn" onclick="App.toggleEdit('+r.num+')">'+(editingRoundNum===r.num?'Close':'Edit')+'</button>' : '';
+        var row = '<div class="hist-item"><span class="hist-num">#'+r.num+'</span>'+
+          '<span class="hist-mid">'+esc(playerName(r.teamA[0]))+'+'+esc(playerName(r.teamA[1]))+' vs '+esc(playerName(r.teamB[0]))+'+'+esc(playerName(r.teamB[1]))+'</span>'+
+          scoreHtml+editBtn+'</div>';
+        var panel = (r.finished && editingRoundNum===r.num) ? renderRoundEditPanel(r) : '';
+        return '<div class="hist-row-wrap">'+row+panel+'</div>';
+      }).join('')+
+      '</div></div>';
+  }
+
+  function renderManage(){
+    return '<div class="card"><div class="section-head" onclick="App.toggle(\'manage\')">'+
+      '<h2>Players &amp; settings</h2><span class="chevron '+(ui.manage?'open':'')+'">▸</span></div>'+
+      '<div class="collapsible '+(ui.manage?'open':'')+'">'+
+      '<div class="field" style="margin-top:12px;"><label>Game name</label>'+
+      '<input type="text" value="'+esc(game.name)+'" onchange="App.renameGame(this.value)"></div>'+
+      '<div class="plist">'+
+      game.players.map(function(p){
+        return '<div class="prow"><input type="text" value="'+esc(p.name)+'" onchange="App.rename('+p.id+', this.value)">'+
+          '<button class="rm" onclick="App.remove('+p.id+')">×</button></div>';
+      }).join('')+
+      '</div>'+
+      '<div class="btn-row" style="margin-bottom:14px;">'+
+      '<input type="text" id="newPlayerName" placeholder="New player\'s name" style="flex:1;">'+
+      '<button class="btn" onclick="App.addNew()">Add</button>'+
+      '</div>'+
+      '<button class="btn btn-danger" onclick="App.deleteGame('+game.id+')">Delete this game</button>'+
+      '</div></div>';
+  }
+
+  function renderEndModal(){
+    if(!pendingEndDecision) return '';
+    var open = currentOpenRound();
+    if(!open) return '';
+    return '<div class="modal-overlay"><div class="modal">'+
+      '<h3>Round '+open.num+' isn\'t finished yet</h3>'+
+      '<p>Current score is '+open.scoreA+'–'+open.scoreB+'. Count it in the final standings, or keep it for history only, without affecting W/D/L? You can still edit or flip this later from Round history.</p>'+
+      '<div class="btn-row">'+
+      '<button class="btn btn-ghost" onclick="App.resolveEnd(false)">Exclude</button>'+
+      '<button class="btn btn-primary" onclick="App.resolveEnd(true)">Count as is</button>'+
+      '</div></div></div>';
+  }
+
+  function renderPlay(){
+    return '<div class="top"><button class="back-link" onclick="App.home()">‹ My Games</button>'+
+      '<button class="btn btn-danger btn-sm" onclick="App.requestEnd()">End Game</button></div>'+
+      '<div class="hero-top" style="margin-top:-10px; margin-bottom:12px;"><span class="elapsed">'+esc(game.name)+' · '+elapsedText()+'</span><span class="elapsed">Round '+game.rounds.length+'</span></div>'+
+      renderHero()+renderStandings()+renderHistory()+renderManage()+
+      '<p class="footer-note">Progress is saved in this browser on this device. Made a scoring mistake on an earlier round? Open "Round history" and tap Edit next to it.</p>'+
+      renderEndModal();
+  }
+
+  function renderSummary(){
+    var rows = sortedStandings();
+    var finishedRounds = game.rounds.filter(function(r){ return r.finished && !r.excluded; });
+    var champ = rows.length ? rows[0] : null;
+    return '<div class="top"><button class="back-link" onclick="App.home()">‹ My Games</button></div>'+
+      '<h1 style="margin-bottom:14px;">'+esc(game.name)+' — Results</h1>'+
+      '<div class="card summary-hero">'+
+      (champ ? '<div class="faint">Top performer</div><div class="big">'+esc(champ.p.name)+'</div><div class="muted">'+champ.pts+' pts · '+champ.wins+' wins from '+champ.gp+' matches</div>' : '<div class="muted">No matches played</div>')+
+      '<div class="faint" style="margin-top:10px;">Rounds played: '+finishedRounds.length+'</div>'+
+      '</div>'+
+      renderStandings()+
+      renderHistory()+
+      '<div class="card">'+
+      '<label>Text to share in chat</label>'+
+      '<textarea class="copytext" id="summaryText" readonly>'+esc(buildSummaryText())+'</textarea>'+
+      '<div class="btn-row" style="margin-top:10px;">'+
+      '<button class="btn" id="copyBtn" onclick="App.copy()">Copy</button>'+
+      '</div></div>'+
+      '<div class="btn-row">'+
+      '<button class="btn btn-ghost" onclick="App.resume()">Resume game</button>'+
+      '<button class="btn btn-danger" onclick="App.deleteGame('+game.id+')">Delete game</button>'+
+      '</div>'+
+      '<div class="btn-row" style="margin-top:10px;">'+
+      '<button class="btn btn-primary" onclick="App.newGame()">+ New Game</button>'+
+      '</div>';
+  }
+
+  // ---------- Master render ----------
+  function render(){
+    var el = document.getElementById('app');
+    var html;
+    if(app.screen==='home'){ html = renderHome(); }
+    else if(app.screen==='time'){ html = renderTimeStep(); }
+    else if(app.screen==='players'){ html = renderPlayersStep(); }
+    else if(app.screen==='format'){ html = renderFormatStep(); }
+    else if(app.screen==='names'){ html = renderNamesStep(); }
+    else if(app.screen==='play'){
+      if(!game){ app.screen='home'; html = renderHome(); }
+      else { html = game.ended ? renderSummary() : renderPlay(); }
+    } else { html = renderHome(); }
+    el.innerHTML = html;
+  }
+
+  // ---------- Public API ----------
+  window.App = {
+    home: goHome,
+    newGame: newGameFlow,
+    openGame: openGame,
+    deleteGame: deleteGame,
+    wipe: wipeEverything,
+    setTime: setTimeBudget,
+    setCount: setPlayerCount,
+    setFormat: setFormat,
+    setRoundLen: setRoundLen,
+    setTarget: setTarget,
+    back: goBack,
+    next: goNext,
+    startGame: function(){
+      var raw = (document.getElementById('namesArea')||{}).value || '';
+      var names = raw.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+      if(names.length===0){
+        names = Array.from({length:app.draft.playerCount}).map(function(_,i){ return 'Player '+(i+1); });
+      }
+      if(names.length<4){ alert('You need at least 4 players.'); return; }
+      startSession(names);
+    },
+    stepScore: stepScore,
+    confirmRound: confirmRound,
+    toggleEdit: toggleEditRound,
+    editScore: editScore,
+    toggleExcluded: toggleRoundExcluded,
+    startTimer: startTimer,
+    pauseTimer: pauseTimer,
+    resetTimer: resetTimer,
+    toggle: function(key){ ui[key]=!ui[key]; render(); },
+    remove: removePlayer,
+    rename: renamePlayer,
+    renameGame: renameGame,
+    addNew: function(){
+      var inp = document.getElementById('newPlayerName');
+      var v = inp.value.trim();
+      if(v) addPlayer(v);
+      inp.value='';
+    },
+    requestEnd: requestEndGame,
+    resolveEnd: resolveEndDecision,
+    resume: resumeGame,
+    copy: copySummary
+  };
+
+  // ---------- Boot ----------
+  (function boot(){
+    var lsData = loadFromLocalStorage();
+    if(lsData && lsData.app && lsData.games){
+      applyLoadedData(lsData);
+      idbSave(lsData); // mirror into IndexedDB too, in case it was the one that was empty
+      render();
+      return;
+    }
+    // localStorage had nothing usable — show a fresh app immediately so the UI
+    // isn't stuck blank, then check IndexedDB in the background and swap in
+    // its data if it turns out to have something localStorage lost.
+    app = freshApp(); games = [];
+    render();
+    idbLoad(function(idbData){
+      if(idbData && idbData.app && idbData.games){
+        applyLoadedData(idbData);
+        try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(idbData)); }catch(e){}
+        render();
+      }
+    });
+  })();
+
+  function applyLoadedData(data){
+    app = data.app;
+    games = data.games;
+    if(app.activeGameId!=null){
+      game = games.find(function(g){ return g.id===app.activeGameId; }) || null;
+      if(!game){ app.activeGameId=null; app.screen='home'; }
+    }
+    if(app.screen==='play' && game && !game.ended) startClock();
+  }
+
+})();
+</script>
+</body>
+</html>
