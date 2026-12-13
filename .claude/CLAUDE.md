@@ -6,34 +6,36 @@ and a per-round timer as the session plays out.
 
 ## Architecture
 
-Everything lives in `index.html` — HTML, CSS, and JS in one file, no build
-step, no dependencies. This is deliberate, not a placeholder: the app needs
-to open directly via `file://` in a browser. A future goal is publishing it
-to GitHub Pages, which this single-file shape is also compatible with.
-Keep it a single file unless the user asks to change that.
+Static site, no build step, no dependencies. It must open directly via
+`file://` in a browser and is deployed to GitHub Pages
+(https://myaccount.github.io/padel/).
 
-All JS runs inside one IIFE in the `<script>` tag, organized into labeled
-sections (search for `// ---------- Name ----------`):
+Because of `file://`, **do not use ES modules** (`type="module"`,
+`import`/`export`): browsers block them on `file://`. JS is split into plain
+classic scripts that share the global scope; `index.html` loads them in a
+fixed order, and `js/app.js` must stay last (it boots the app).
 
-- **Persistence** — save/load to localStorage and IndexedDB
-- **Utilities** — formatting, escaping helpers
-- **Recommendation** — suggests time vs. points format based on player count/time
-- **Scheduling (rotation)** — pairs players into each round
-- **Navigation** — screen transitions (`app.screen`)
-- **Wizard setters** — setup flow (time → players → format → names)
-- **Live (current open round) scoring** — score stepper for the in-progress round
-- **Editing an already-finished round** — fix scores after the fact
-- **Timer** — per-round countdown, timestamp-based (survives locked/throttled tabs)
-- **End game** — finalize a session
-- **Derived stats** — standings, always recomputed from round scores, never stored
-- **Render: home / setup steps / play** — innerHTML-based view functions
-- **Master render** — top-level render dispatcher
-- **Public API** — functions exposed for inline `onclick` handlers
-- **Boot** — startup/init
+- `index.html` — page shell + script/style includes
+- `css/style.css` — all styles
+- `js/state.js` — global state (`app`, `games`, `game`, `ui`, …), persistence
+  (localStorage + IndexedDB), migration of old saved data (`applyLoadedData`)
+- `js/utils.js` — formatting, escaping, small helpers
+- `js/schedule.js` — format recommendation + rotation across courts
+- `js/stats.js` — standings, always recomputed from round scores, never stored
+- `js/timer.js` — per-round countdown, timestamp-based (survives locked/throttled tabs)
+- `js/actions.js` — navigation, wizard setters, scoring, editing rounds, players, end game
+- `js/render-setup.js` / `js/render-play.js` — innerHTML-based views
+- `js/app.js` — master render, `window.App` (used by inline `onclick`), boot
+
+All top-level names are globals, so keep them unique across files and avoid
+names that clash with `window` built-ins (`open`, `name`, `status`, …).
 
 ## Rotation logic
 
-`generateNextRound()` picks the next 4 players and pairs them by minimizing
+A round holds one match per court (`round.matches[]`, `game.config.courts`);
+all courts play simultaneously and the round is confirmed as a whole.
+`generateNextRound()` picks the next 4×courts players and splits them into
+matches (`bestPartition()`) by minimizing
 repeated partnerships and repeated opponents (tracked via `computeCounts()`),
 while prioritizing players who've played the fewest rounds or waited longest
 on the bench. Two session formats exist: **time** (fixed-length rounds via
